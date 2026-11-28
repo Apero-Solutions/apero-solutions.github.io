@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Articles and field notes from Apero Solutions on embedded systems, firmware, hardware, and edge computing." />
+    <meta name="keywords" content="Apero Solutions blogs, embedded systems articles, firmware notes, edge computing, hardware design" />
+    <title>Blogs | Apero Solutions</title>
+    <link rel="icon" href="/assets/apero-logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/apero-logo.svg" />
+    <style>
+      :root {
+        --bg: #0d1117;
+        --panel: #121a22;
+        --line: rgba(128, 160, 176, 0.18);
+        --text: #edf2f7;
+        --muted: #b0bac7;
+        --muted-2: #7b8fa1;
+        --cyan: #66e3ff;
+        --orange: #ff8a3d;
+        --radius: 22px;
+        --container: 1200px;
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+        background: linear-gradient(180deg, #0d1117 0%, #0b1117 30%, #0e141b 100%);
+        color: var(--text);
+        line-height: 1.6;
+      }
+
+      a { color: inherit; text-decoration: none; }
+      img { max-width: 100%; display: block; }
+      ul { margin: 0; padding: 0; list-style: none; }
+
+      .container {
+        width: min(var(--container), calc(100% - 32px));
+        margin: 0 auto;
+      }
+
+      .eyebrow {
+        display: inline-block;
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        font-weight: 700;
+      }
+
+      h1, h2, h3, h4, h5 {
+        margin: 0 0 18px;
+        line-height: 1.05;
+        letter-spacing: -0.04em;
+      }
+
+      p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 1.03rem;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        padding: 14px 22px;
+        font-weight: 700;
+        transition: 180ms ease;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.95rem;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, var(--cyan) 0%, #8fe8ff 100%);
+        color: #081016;
+        box-shadow: 0 12px 30px rgba(102, 227, 255, 0.28);
+      }
+      .btn-primary:hover { transform: translateY(-2px); }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        backdrop-filter: blur(14px);
+        background: rgba(11, 17, 23, 0.76);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 78px;
+        gap: 24px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        font-size: 1.1rem;
+      }
+
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+        display: block;
+        flex: none;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        flex-wrap: wrap;
+      }
+
+      .nav-links a {
+        color: var(--muted);
+        font-size: 0.96rem;
+        transition: color 0.2s ease;
+      }
+      .nav-links a:hover { color: var(--text); }
+      .nav-links a[aria-current="page"] { color: var(--cyan); }
+
+      .nav-cta {
+        padding: 12px 18px;
+        background: linear-gradient(135deg, var(--cyan) 0%, #8de2ff 100%);
+        color: #081016;
+        border-radius: 10px;
+        font-weight: 800;
+      }
+
+      .hero {
+        position: relative;
+        overflow: hidden;
+        padding: 90px 0 70px;
+      }
+
+      .hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at 12% 18%, rgba(64, 186, 255, 0.18), transparent 30%),
+          radial-gradient(circle at 82% 18%, rgba(255, 138, 61, 0.12), transparent 28%),
+          linear-gradient(120deg, rgba(11,17,23,0.35), rgba(11,17,23,0.9));
+        pointer-events: none;
+      }
+
+      .hero-inner {
+        position: relative;
+        z-index: 1;
+        max-width: 920px;
+        margin: 0 auto;
+        text-align: center;
+      }
+
+      .hero h1 {
+        font-size: clamp(3rem, 6vw, 4.8rem);
+        margin-bottom: 24px;
+      }
+
+      .hero p {
+        font-size: clamp(1.1rem, 2vw, 1.35rem);
+        line-height: 1.8;
+        max-width: 760px;
+        margin: 0 auto;
+      }
+
+      .section {
+        padding: 80px 0;
+        border-top: 1px solid var(--line);
+      }
+
+      .section-header {
+        text-align: center;
+        max-width: 760px;
+        margin: 0 auto 48px;
+      }
+
+      .section-header h2 {
+        font-size: clamp(2rem, 4vw, 3rem);
+        margin-bottom: 18px;
+      }
+
+      .article-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 24px;
+      }
+
+      .article-card {
+        padding: 32px 28px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.02);
+        transition: 200ms ease;
+        min-height: 260px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .article-card:hover {
+        border-color: rgba(102, 227, 255, 0.4);
+        transform: translateY(-6px);
+        box-shadow: 0 20px 50px rgba(8, 16, 22, 0.3);
+      }
+
+      .badge {
+        display: inline-block;
+        background: rgba(255, 138, 61, 0.1);
+        border: 1px solid rgba(255, 138, 61, 0.32);
+        color: var(--orange);
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 20px;
+      }
+
+      .article-card h3 { font-size: 1.35rem; }
+      .article-card p { line-height: 1.8; }
+
+      .article-meta {
+        margin-top: auto;
+        padding-top: 24px;
+        font-size: 0.85rem;
+        color: var(--muted-2);
+      }
+
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 60px 0 32px;
+        background: rgba(11, 15, 20, 0.6);
+      }
+
+      .footer-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 32px;
+        margin-bottom: 40px;
+      }
+
+      .footer-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        margin-bottom: 18px;
+      }
+
+      .footer-col p { font-size: 0.92rem; line-height: 1.8; }
+      .footer-col h5 { font-size: 0.95rem; color: var(--text); margin-bottom: 16px; }
+      .footer-col a {
+        display: block;
+        color: var(--muted);
+        font-size: 0.92rem;
+        margin-bottom: 10px;
+        transition: color 0.2s ease;
+      }
+      .footer-col a:hover { color: var(--cyan); }
+
+      .footer-bottom {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        padding-top: 24px;
+        border-top: 1px solid var(--line);
+        font-size: 0.85rem;
+        color: var(--muted-2);
+      }
+
+      @media (max-width: 900px) {
+        .footer-grid { grid-template-columns: 1fr 1fr; }
+      }
+
+      @media (max-width: 760px) {
+        .nav { min-height: 68px; padding: 12px 0; }
+        .nav-links { display: none; }
+        .hero { padding: 60px 0 48px; }
+        .section { padding: 60px 0; }
+        .footer-grid { grid-template-columns: 1fr; }
+        .footer-bottom { flex-direction: column; text-align: center; }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+      <defs>
+        <linearGradient id="aperoGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#66e3ff" />
+          <stop offset="1" stop-color="#ff8a3d" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <header class="topbar">
+      <div class="container nav">
+        <a href="/" class="brand" aria-label="Apero Solutions Home">
+          <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+            <path d="M30.6 16 23.3 28.64H8.7L1.4 16 8.7 3.36h14.6L30.6 16Z" stroke="url(#aperoGrad)" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M16 8.2 8.4 23.2h2.5l1.824-3.6h6.552l1.824 3.6h2.5L16 8.2Zm0 4.934 2.16 4.266h-4.32l2.16-4.266Z" fill="url(#aperoGrad)" fill-rule="evenodd" />
+          </svg>
+          <span>Apero Solutions</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="/#about">About</a>
+          <a href="/#focus">What We Do</a>
+          <a href="/#products">Products</a>
+          <a href="/blogs.html" aria-current="page">Blogs</a>
+          <a href="/#contact">Contact</a>
+        </nav>
+
+        <a class="nav-cta" href="mailto:contact@aperosolutions.in?subject=General%20enquiry">Get in Touch</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container hero-inner">
+          <span class="eyebrow">Blogs</span>
+          <h1>Notes from the edge.</h1>
+          <p>
+            Articles, ideas, and field notes from the Apero Solutions team — spanning embedded systems, firmware, hardware design, and whatever else we're learning along the way.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="articles">
+        <div class="container">
+          <div class="section-header">
+            <h2>Articles</h2>
+            <p>The shelf is just getting started. Add articles here as they're written; we'll sort them into topics later.</p>
+          </div>
+
+          <div class="article-grid">
+            <article class="article-card">
+              <span class="badge">Placeholder</span>
+              <h3>First article coming soon</h3>
+              <p>
+                This is a placeholder for the first Apero Solutions article. Swap it out for a title, a short summary, and a link when the real writing is ready.
+              </p>
+              <div class="article-meta">Apero Solutions &middot; Not published yet</div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-col">
+            <div class="footer-brand">
+              <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+                <path d="M30.6 16 23.3 28.64H8.7L1.4 16 8.7 3.36h14.6L30.6 16Z" stroke="url(#aperoGrad)" stroke-width="1.8" stroke-linejoin="round" />
+                <path d="M16 8.2 8.4 23.2h2.5l1.824-3.6h6.552l1.824 3.6h2.5L16 8.2Zm0 4.934 2.16 4.266h-4.32l2.16-4.266Z" fill="url(#aperoGrad)" fill-rule="evenodd" />
+              </svg>
+              <span>Apero Solutions</span>
+            </div>
+            <p>Deep-tech embedded systems company building the foundation for intelligent, reliable, and secure edge devices and industrial automation systems.</p>
+          </div>
+
+          <div class="footer-col">
+            <h5>Company</h5>
+            <a href="/#about">About</a>
+            <a href="/#focus">What We Do</a>
+            <a href="/#products">Products</a>
+            <a href="/blogs.html">Blogs</a>
+            <a href="mailto:contact@aperosolutions.in?subject=Careers%20enquiry">Careers</a>
+          </div>
+
+          <div class="footer-col">
+            <h5>Products</h5>
+            <a href="/modbridgepro">ModBridge Pro</a>
+            <a href="/modbridgepro/docs/index.html">Documentation</a>
+            <a href="mailto:contact@aperosolutions.in?subject=Custom%20solutions">Custom Solutions</a>
+          </div>
+
+          <div class="footer-col">
+            <h5>Contact</h5>
+            <a href="mailto:contact@aperosolutions.in?subject=General%20enquiry">contact@aperosolutions.in</a>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>&copy; 2026 Apero Solutions</span>
+          <span>Engineering the future of embedded intelligence.</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
