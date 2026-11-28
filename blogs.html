@@ -230,8 +230,17 @@
         margin-bottom: 20px;
       }
 
+      .badge.series {
+        background: rgba(102, 227, 255, 0.1);
+        border-color: rgba(102, 227, 255, 0.3);
+        color: var(--cyan);
+      }
+
       .article-card h3 { font-size: 1.35rem; }
+      .article-card h3 a:hover { color: var(--cyan); }
       .article-card p { line-height: 1.8; }
+
+      .article-meta a { color: var(--cyan); font-weight: 600; }
 
       .article-meta {
         margin-top: auto;
@@ -344,17 +353,20 @@
         <div class="container">
           <div class="section-header">
             <h2>Articles</h2>
-            <p>The shelf is just getting started. Add articles here as they're written; we'll sort them into topics later.</p>
+            <p>Starting with Debugging Embedded Systems. More topics will be added as they're written; we'll sort them later.</p>
           </div>
 
           <div class="article-grid">
             <article class="article-card">
-              <span class="badge">Placeholder</span>
-              <h3>First article coming soon</h3>
+              <span class="badge series">Debugging Embedded Systems &middot; Part 1</span>
+              <h3><a href="/blogs/understanding-jtag-1149-and-swj-dp.html">Understanding JTAG 1149 and SWJ-DP</a></h3>
               <p>
-                This is a placeholder for the first Apero Solutions article. Swap it out for a title, a short summary, and a link when the real writing is ready.
+                How IEEE 1149.1's TAP became an ARM debug port, and how one SWJ-DP can speak both JTAG and SWD.
               </p>
-              <div class="article-meta">Apero Solutions &middot; Not published yet</div>
+              <div class="article-meta">
+                28 November 2026 &middot;
+                <a href="/blogs/understanding-jtag-1149-and-swj-dp.html">Read article &rarr;</a>
+              </div>
             </article>
           </div>
         </div>

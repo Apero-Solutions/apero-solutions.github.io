@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Part 1 of Debugging Embedded Systems: how IEEE 1149.1 JTAG became an ARM debug port, and how SWJ-DP selects between JTAG and SWD." />
+    <meta name="keywords" content="JTAG, IEEE 1149.1, SWJ-DP, SWD, ARM debug, TAP, DPACC, APACC, embedded debugging" />
+    <title>Understanding JTAG 1149 and SWJ-DP | Apero Solutions</title>
+    <link rel="icon" href="/assets/apero-logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/apero-logo.svg" />
+    <style>
+      :root {
+        --bg: #0d1117;
+        --line: rgba(128, 160, 176, 0.18);
+        --text: #edf2f7;
+        --muted: #b0bac7;
+        --muted-2: #7b8fa1;
+        --cyan: #66e3ff;
+        --orange: #ff8a3d;
+        --container: 1200px;
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+        background: linear-gradient(180deg, #0d1117 0%, #0b1117 30%, #0e141b 100%);
+        color: var(--text);
+        line-height: 1.7;
+      }
+
+      a { color: inherit; text-decoration: none; }
+      img { max-width: 100%; display: block; }
+      ul, ol { margin: 0 0 20px; padding-left: 24px; color: var(--muted); }
+      li { margin-bottom: 8px; }
+
+      .container {
+        width: min(var(--container), calc(100% - 32px));
+        margin: 0 auto;
+      }
+
+      .eyebrow {
+        display: inline-block;
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        font-weight: 700;
+      }
+
+      h1, h2, h3, h4, h5 {
+        margin: 0 0 18px;
+        line-height: 1.1;
+        letter-spacing: -0.04em;
+      }
+
+      p { margin: 0 0 18px; color: var(--muted); }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        padding: 14px 22px;
+        font-weight: 700;
+        transition: 180ms ease;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.95rem;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        backdrop-filter: blur(14px);
+        background: rgba(11, 17, 23, 0.76);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 78px;
+        gap: 24px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        font-size: 1.1rem;
+      }
+
+      .brand-mark { width: 30px; height: 30px; display: block; flex: none; }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 26px;
+        flex-wrap: wrap;
+      }
+
+      .nav-links a {
+        color: var(--muted);
+        font-size: 0.96rem;
+        transition: color 0.2s ease;
+      }
+
+      .nav-links a:hover { color: var(--text); }
+
+      .nav-cta {
+        padding: 12px 18px;
+        background: linear-gradient(135deg, var(--cyan) 0%, #8de2ff 100%);
+        color: #081016;
+        border-radius: 10px;
+        font-weight: 800;
+      }
+
+      .article-header {
+        position: relative;
+        overflow: hidden;
+        padding: 74px 0 56px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .article-header::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at 12% 18%, rgba(64, 186, 255, 0.16), transparent 30%),
+          radial-gradient(circle at 82% 18%, rgba(255, 138, 61, 0.1), transparent 28%);
+        pointer-events: none;
+      }
+
+      .article-header .container { position: relative; z-index: 1; max-width: 860px; }
+      .article-header h1 { font-size: clamp(2.5rem, 5vw, 4rem); margin-top: 18px; }
+
+      .deck {
+        font-size: 1.25rem;
+        line-height: 1.75;
+        color: var(--text);
+        max-width: 760px;
+      }
+
+      .meta-line {
+        margin-top: 26px;
+        font-size: 0.88rem;
+        color: var(--muted-2);
+      }
+
+      .series-note {
+        display: inline-block;
+        margin-top: 26px;
+        padding: 10px 14px;
+        border: 1px solid rgba(102, 227, 255, 0.3);
+        background: rgba(102, 227, 255, 0.06);
+        border-radius: 10px;
+        color: var(--cyan);
+        font-size: 0.9rem;
+      }
+
+      .article-body {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 56px 0 80px;
+      }
+
+      .article-body h2 {
+        font-size: clamp(1.7rem, 3vw, 2.2rem);
+        margin-top: 52px;
+      }
+
+      .article-body h3 { font-size: 1.2rem; margin-top: 32px; color: var(--text); }
+
+      .article-body p,
+      .article-body li { font-size: 1.03rem; line-height: 1.85; }
+
+      .article-body strong { color: var(--text); }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.9em;
+        background: rgba(102, 227, 255, 0.08);
+        border: 1px solid rgba(102, 227, 255, 0.16);
+        border-radius: 5px;
+        padding: 2px 6px;
+        color: var(--cyan);
+      }
+
+      pre {
+        overflow-x: auto;
+        background: rgba(8, 14, 20, 0.85);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px;
+        margin: 0 0 24px;
+      }
+
+      pre code { background: none; border: 0; padding: 0; color: var(--text); }
+
+      .table-wrap { overflow-x: auto; margin: 0 0 28px; }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+      }
+
+      th, td {
+        text-align: left;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+
+      th { color: var(--text); font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      td { color: var(--muted); }
+      td:first-child { color: var(--cyan); white-space: nowrap; }
+
+      .callout {
+        border-left: 3px solid var(--orange);
+        background: rgba(255, 138, 61, 0.06);
+        padding: 18px 20px;
+        border-radius: 0 12px 12px 0;
+        margin: 28px 0;
+      }
+
+      .callout p:last-child { margin-bottom: 0; }
+
+      .article-footer {
+        border-top: 1px solid var(--line);
+        padding: 40px 0 70px;
+      }
+
+      .article-footer .container { max-width: 800px; }
+
+      .back-link {
+        color: var(--cyan);
+        font-weight: 700;
+        display: inline-flex;
+        gap: 8px;
+      }
+
+      .back-link:hover { gap: 12px; }
+
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 56px 0 32px;
+        background: rgba(11, 15, 20, 0.6);
+      }
+
+      .footer-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 32px;
+        margin-bottom: 40px;
+      }
+
+      .footer-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        margin-bottom: 18px;
+      }
+
+      .footer-col p { font-size: 0.92rem; line-height: 1.8; }
+      .footer-col h5 { font-size: 0.95rem; color: var(--text); margin-bottom: 16px; }
+      .footer-col a {
+        display: block;
+        color: var(--muted);
+        font-size: 0.92rem;
+        margin-bottom: 10px;
+        transition: color 0.2s ease;
+      }
+
+      .footer-col a:hover { color: var(--cyan); }
+
+      .footer-bottom {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        padding-top: 24px;
+        border-top: 1px solid var(--line);
+        font-size: 0.85rem;
+        color: var(--muted-2);
+      }
+
+      @media (max-width: 900px) {
+        .footer-grid { grid-template-columns: 1fr 1fr; }
+      }
+
+      @media (max-width: 760px) {
+        .nav { min-height: 68px; padding: 12px 0; }
+        .nav-links { display: none; }
+        .article-header { padding: 56px 0 42px; }
+        .article-body { padding: 40px 0 60px; }
+        .footer-grid { grid-template-columns: 1fr; }
+        .footer-bottom { flex-direction: column; text-align: center; }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+      <defs>
+        <linearGradient id="aperoGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#66e3ff" />
+          <stop offset="1" stop-color="#ff8a3d" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <header class="topbar">
+      <div class="container nav">
+        <a href="/" class="brand" aria-label="Apero Solutions Home">
+          <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+            <path d="M30.6 16 23.3 28.64H8.7L1.4 16 8.7 3.36h14.6L30.6 16Z" stroke="url(#aperoGrad)" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M16 8.2 8.4 23.2h2.5l1.824-3.6h6.552l1.824 3.6h2.5L16 8.2Zm0 4.934 2.16 4.266h-4.32l2.16-4.266Z" fill="url(#aperoGrad)" fill-rule="evenodd" />
+          </svg>
+          <span>Apero Solutions</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="/#about">About</a>
+          <a href="/#focus">What We Do</a>
+          <a href="/#products">Products</a>
+          <a href="/blogs.html">Blogs</a>
+          <a href="/#contact">Contact</a>
+        </nav>
+
+        <a class="nav-cta" href="mailto:contact@aperosolutions.in?subject=General%20enquiry">Get in Touch</a>
+      </div>
+    </header>
+
+    <main>
+      <header class="article-header">
+        <div class="container">
+          <span class="eyebrow">Debugging Embedded Systems &middot; Part 1</span>
+          <h1>Understanding JTAG 1149 and SWJ-DP</h1>
+          <p class="deck">
+            JTAG is often treated as a mysterious box that makes a debugger work. This article pulls it apart: what IEEE 1149.1 actually defines, how ARM reuses it for debug, and how a single SWJ-DP can speak both JTAG and SWD.
+          </p>
+          <div class="meta-line">28 November 2026 &middot; Apero Solutions &middot; ~9 min read</div>
+          <div class="series-note">Part of the Debugging Embedded Systems series</div>
+        </div>
+      </header>
+
+      <article class="article-body">
+        <p>
+          When a debug probe refuses to connect, the fault is rarely in the IDE. It is usually in the handful of signals between the probe and the chip: a pin muxed to the wrong function, a target that is not powered, a scan chain with the wrong device order, or a probe that is speaking the wrong protocol. Understanding what those pins are actually doing turns "the debugger is broken" into a specific, testable question.
+        </p>
+
+        <h2 id="two-meanings">Two things people mean by "JTAG"</h2>
+
+        <p>
+          The first source of confusion is that <strong>JTAG means two related but different things</strong>:
+        </p>
+
+        <ul>
+          <li><strong>IEEE 1149.1</strong> is a boundary-scan test standard. It defines a Test Access Port (TAP), a state machine, instructions, and data registers used to test board interconnections and device pins.</li>
+          <li><strong>JTAG debug</strong> is a vendor-specific use of that same TAP infrastructure. ARM's CoreSight JTAG-DP, for example, reuses the 1149.1 state machine but adds its own instructions for accessing debug registers.</li>
+        </ul>
+
+        <p>
+          A device can be 1149.1-compliant without supporting ARM debug, and an ARM debug port can use the JTAG wires without exposing a useful boundary-scan register. The physical layer is shared; the purpose is not.
+        </p>
+
+        <h2 id="1149-basics">IEEE 1149.1 in the essentials</h2>
+
+        <p>
+          The TAP is deliberately small. It needs three inputs and one output, with an optional asynchronous reset:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Signal</th>
+                <th>Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>TCK</td><td>Test clock. State changes and data sampling are referenced to it.</td></tr>
+              <tr><td>TMS</td><td>Test mode select. Sampled on the rising edge of TCK to move the TAP state machine.</td></tr>
+              <tr><td>TDI</td><td>Serial data into the selected instruction or data register.</td></tr>
+              <tr><td>TDO</td><td>Serial data out of the selected register, changing after the falling edge of TCK.</td></tr>
+              <tr><td>nTRST</td><td>Optional, active-low asynchronous reset for the TAP logic.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          The TAP controller is a 16-state finite state machine. Holding TMS high for at least five TCK cycles forces it to <strong>Test-Logic-Reset</strong> regardless of where it started. From there, TMS walks it into one of two scan paths:
+        </p>
+
+        <ul>
+          <li><strong>IR scan</strong> shifts an instruction into the instruction register. That instruction selects which data register sits between TDI and TDO.</li>
+          <li><strong>DR scan</strong> captures, shifts, and updates the selected data register.</li>
+        </ul>
+
+        <p>
+          The classic 1149.1 instructions are <code>EXTEST</code> (drive and sample pins for interconnect test), <code>SAMPLE/PRELOAD</code> (observe pins without disturbing normal operation), <code>BYPASS</code> (a one-bit path through a device), and optionally <code>IDCODE</code> (read a device identification register). In a board-level scan chain, TDO of one device feeds TDI of the next. <code>BYPASS</code> lets you skip devices you are not currently testing so the chain stays short.
+        </p>
+
+        <div class="callout">
+          <p>
+            <strong>Mental model:</strong> the TAP state machine is a tiny traffic controller. The instruction register chooses the road; the data register is the cargo. Nothing moves until TCK and TMS put the machine into the right state.
+          </p>
+        </div>
+
+        <h2 id="from-scan-to-debug">From boundary scan to ARM debug</h2>
+
+        <p>
+          ARM kept the traffic controller and changed the cargo. An ARM <strong>JTAG-DP</strong> adds instructions such as:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Instruction</th>
+                <th>Scan width</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>ABORT</td><td>35 bits</td><td>Abort a DAP transaction and clear sticky error flags.</td></tr>
+              <tr><td>DPACC</td><td>35 bits</td><td>Access a Debug Port register.</td></tr>
+              <tr><td>APACC</td><td>35 bits</td><td>Access a register in the selected Access Port.</td></tr>
+              <tr><td>IDCODE</td><td>32 bits</td><td>Read the JTAG device ID.</td></tr>
+              <tr><td>BYPASS</td><td>1 bit</td><td>Pass through other devices in the chain.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          The 35-bit DPACC/APACC scan chain carries 32 data bits, two register address bits, and a read/write bit. During capture, it returns the result of the <em>previous</em> access together with an acknowledge. That pipeline is why debugger traces often show one extra dummy access at the end of a sequence.
+        </p>
+
+        <p>
+          Above the DP sits the DAP model:
+        </p>
+
+        <pre><code>probe &rarr; DP (JTAG-DP or SW-DP) &rarr; AP &rarr; debug resource
+
+DP: IDCODE, ABORT, CTRL/STAT, SELECT, RDBUFF
+AP: CSW, TAR, DRW, IDR, ...</code></pre>
+
+        <p>
+          The <strong>DP</strong> is the gateway: it identifies the debug port, reports status, aborts transactions, and selects which <strong>AP</strong> is active. An AP is a window into something real — usually a MEM-AP for memory-mapped debug registers or system memory. The <code>SELECT</code> register picks the AP and its four-word register bank; <code>CTRL/STAT</code> carries status and sticky flags.
+        </p>
+
+        <p>
+          One subtlety worth remembering: on a JTAG-DP, <code>RDBUFF</code> reads as zero and ignores writes. On SW-DP it returns the final read result, which is how a debugger can retrieve data without repeating an AP read. Tooling that moves between JTAG and SWD has to account for that difference.
+        </p>
+
+        <h2 id="what-is-swj-dp">What SWJ-DP actually is</h2>
+
+        <p>
+          <strong>SWJ-DP</strong> is a combined JTAG-DP and SW-DP. It lets one chip accept either a classic JTAG probe or a two-pin Serial Wire Debug probe without needing two separate debug ports. It contains a small watcher circuit that looks for a specific pattern on the shared <code>SWDIOTMS</code> pin.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mode</th>
+                <th>Pins</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>JTAG</td><td>TCK, TMS, TDI, TDO, optional nTRST</td><td>Default after power-on reset; compatible with scan chains and legacy tools.</td></tr>
+              <tr><td>SWD</td><td>SWCLK, SWDIO</td><td>SWCLK shares TCK, SWDIO shares TMS. TDO is often reused for SWO trace.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Because the pins are shared, the external connection matters: <code>TMS</code> must be bidirectional to become <code>SWDIO</code>, and <code>nTRST</code> should be tied inactive (high) if you do not use it. In SWD mode, JTAG-only pins such as TDI can be reassigned — but they cannot be used for another function while JTAG mode is active.
+        </p>
+
+        <h2 id="switching">How JTAG and SWD selection works</h2>
+
+        <p>
+          SWJ-DP powers up in JTAG mode, so a JTAG probe can connect without sending any special sequence. To use SWD, the probe first drives <code>SWDIOTMS</code> high for more than 50 clock cycles. That puts both the JTAG TAP and SW-DP logic into a known reset state. It then clocks out a 16-bit key, MSB first:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Switch</th>
+                <th>Key (MSB first)</th>
+                <th>Key (LSB first)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>JTAG &rarr; SWD</td><td>0x79E7</td><td>0xE79E</td></tr>
+              <tr><td>SWD &rarr; JTAG</td><td>0x3CE7</td><td>0xE73C</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          After JTAG-to-SWD, the probe sends more than 50 cycles high again to guarantee SWD line reset, then performs a <code>READID</code> to confirm the switch. After SWD-to-JTAG, at least five cycles high return the TAP to Test-Logic-Reset, then the probe scans out the IDCODE.
+        </p>
+
+        <div class="callout">
+          <p>
+            <strong>Practical rule:</strong> pick one protocol at connection time and stay with it. Arm recommends switching only when both interfaces are in reset, and never while a DAP component is active. Switching mid-session can leave the DAP in an unpredictable state that needs a power-on reset to recover.
+          </p>
+        </div>
+
+        <h2 id="swd-protocol">SWD in one paragraph</h2>
+
+        <p>
+          SWD replaces TAP state transitions with a three-phase packet: a request from the probe, an acknowledge from the target, and an optional data phase. The request encodes whether the access targets the DP or an AP, whether it is a read or write, a two-bit register address, and a parity bit. Acks are <code>OK</code>, <code>WAIT</code>, or <code>FAULT</code>. <code>WAIT</code> is normal for a slow AP — retry the same access rather than declaring the target dead. <code>FAULT</code> usually means a sticky error was set, and often needs an <code>ABORT</code> write to clear it.
+        </p>
+
+        <h2 id="bring-up">A bring-up checklist</h2>
+
+        <ol>
+          <li><strong>Check power and VTREF first.</strong> A probe that cannot sense target power will not drive the interface correctly.</li>
+          <li><strong>Read IDCODE before anything else.</strong> It proves clock, data direction, and reset are sane.</li>
+          <li><strong>Inspect pin muxing.</strong> TMS and SWDIO share a pin; TDO/SWO sharing is a common source of "works with one probe, not another".</li>
+          <li><strong>Confirm scan-chain order and IR lengths</strong> if multiple JTAG devices are in series.</li>
+          <li><strong>Do not switch protocols while the DAP is active.</strong> Reset, switch, re-enumerate.</li>
+          <li><strong>Treat WAIT as a retry signal,</strong> not a failure. Bound the retry count, then investigate.</li>
+          <li><strong>Keep nRESET semantics explicit.</strong> Some probes assert system reset on connect; others do not.</li>
+        </ol>
+
+        <p>
+          Once these fundamentals are settled, the rest of the stack — breakpoints, memory views, RTOS awareness, trace — becomes much easier to reason about. When they are not, every higher-level symptom looks like a debugger bug.
+        </p>
+
+        <h2 id="next">What comes next</h2>
+
+        <p>
+          In the next articles in this series we will go deeper into the DP/AP split, MEM-AP address banks and memory access, reset and halt behaviour on Cortex-M, SWO/ITM trace, and the failure patterns that show up when a board is almost, but not quite, debuggable.
+        </p>
+
+        <h2 id="references">References</h2>
+
+        <ul>
+          <li><a href="https://developer.arm.com/documentation/ddi0413/c/debug-access-port/swj-dp/swd-and-jtag-select-mechanism">Arm: SWD and JTAG select mechanism (ADIv5)</a></li>
+          <li><a href="https://developer.arm.com/documentation/ddi0316/d/functional-description/swj-dp/swd-and-jtag-selection-mechanism">Arm: SWD and JTAG selection mechanism (CoreSight DAP-Lite)</a></li>
+          <li><a href="https://kb.segger.com/Target_Interface_JTAG">SEGGER: Target Interface JTAG</a></li>
+        </ul>
+      </article>
+
+      <section class="article-footer">
+        <div class="container">
+          <a class="back-link" href="/blogs.html">&larr; Back to all articles</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-col">
+            <div class="footer-brand">
+              <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+                <path d="M30.6 16 23.3 28.64H8.7L1.4 16 8.7 3.36h14.6L30.6 16Z" stroke="url(#aperoGrad)" stroke-width="1.8" stroke-linejoin="round" />
+                <path d="M16 8.2 8.4 23.2h2.5l1.824-3.6h6.552l1.824 3.6h2.5L16 8.2Zm0 4.934 2.16 4.266h-4.32l2.16-4.266Z" fill="url(#aperoGrad)" fill-rule="evenodd" />
+              </svg>
+              <span>Apero Solutions</span>
+            </div>
+            <p>Deep-tech embedded systems company building the foundation for intelligent, reliable, and secure edge devices and industrial automation systems.</p>
+          </div>
+
+          <div class="footer-col">
+            <h5>Company</h5>
+            <a href="/#about">About</a>
+            <a href="/#focus">What We Do</a>
+            <a href="/#products">Products</a>
+            <a href="/blogs.html">Blogs</a>
+            <a href="mailto:contact@aperosolutions.in?subject=Careers%20enquiry">Careers</a>
+          </div>
+
+          <div class="footer-col">
+            <h5>Products</h5>
+            <a href="/modbridgepro">ModBridge Pro</a>
+            <a href="/modbridgepro/docs/index.html">Documentation</a>
+            <a href="mailto:contact@aperosolutions.in?subject=Custom%20solutions">Custom Solutions</a>
+          </div>
+
+          <div class="footer-col">
+            <h5>Contact</h5>
+            <a href="mailto:contact@aperosolutions.in?subject=General%20enquiry">contact@aperosolutions.in</a>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>&copy; 2026 Apero Solutions</span>
+          <span>Engineering the future of embedded intelligence.</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
